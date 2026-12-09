@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>英文聽力練習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ===== 顏色與外觀：想換顏色改這裡 ===== */
+:root{
+  --bg:#f3efe7;        /* 米色底 */
+  --card:#ffffff;      /* 卡片 */
+  --text:#2f3740;
+  --muted:#857f75;
+  --accent:#4a6b85;    /* 主色：霧霾藍 */
+  --accent-soft:#e3ebf1;
+  --hl:#fdf1c9;        /* 目前句子底色 */
+  --line:#e8e3d9;
+  --radius:24px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans TC",system-ui,sans-serif;font-size:16px;line-height:1.6}
+h1,h2{font-weight:700;margin:0 0 12px}
+h1{font-size:1.5rem}
+h2{font-size:1.1rem}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:var(--card);border-radius:var(--radius);padding:20px;margin-bottom:16px;box-shadow:0 2px 10px rgba(80,60,30,.06)}
+.muted{color:var(--muted);font-size:.88rem}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=text],input[type=url],textarea,select{width:100%;font:inherit;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fdfbf7}
+textarea{min-height:110px;resize:vertical}
+button,.btn{font:inherit;border:none;border-radius:999px;padding:8px 16px;background:var(--accent-soft);color:var(--accent);cursor:pointer;font-weight:500;white-space:nowrap}
+button.primary{background:var(--accent);color:#fff}
+button.on{background:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+label.btn input{display:none}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:#f3eee4;color:var(--muted)}
+.tabs button.on{background:var(--accent);color:#fff}
+.hidden{display:none!important}
+.grid{display:grid;gap:16px}
+@media(min-width:960px){.grid{grid-template-columns:1fr 1fr;align-items:start}.sticky{position:sticky;top:16px}}
+
+/* 播放器 */
+#playerBox{border-radius:16px;overflow:hidden;background:#000}
+#playerBox.audio{background:none}
+#playerBox iframe,#playerBox video{width:100%;aspect-ratio:16/9;display:block;border:0}
+#playerBox audio{width:100%;display:block}
+.ctrl-group{margin-top:12px}
+.ctrl-group .label{font-size:.85rem;color:var(--muted);margin-right:4px}
+.status{margin-top:10px;padding:10px 14px;border-radius:14px;background:#f7f3ea;font-size:.9rem;white-space:pre-line}
+.status:empty{display:none}
+progress{width:100%;height:10px}
+
+/* 字幕 */
+#subs{position:relative;max-height:70vh;overflow-y:auto;padding-right:4px}
+.line{display:flex;gap:8px;padding:10px 10px;border-radius:14px;border-bottom:1px solid var(--line)}
+.line.active{background:var(--hl)}
+.line .tools{display:flex;flex-direction:column;gap:4px}
+.line .tools button{padding:2px 8px;font-size:.8rem}
+.line .tools button.loop{background:var(--accent);color:#fff}
+.line .body{flex:1;min-width:0}
+.line .t{font-size:.75rem;color:var(--muted)}
+.line .en{font-size:1.08rem}
+.line .zh{color:#6b6559;font-size:.95rem}
+.w{cursor:pointer;border-radius:4px}
+.w:hover{background:var(--accent-soft)}
+.w.saved{text-decoration:underline 2px var(--accent);text-underline-offset:3px}
+body.mode-en .zh{display:none}
+body.mode-zh .en{display:none}
+body.dict .line:not(.revealed) .en,body.dict .line:not(.revealed) .zh{filter:blur(7px);user-select:none}
+body.dict .line:not(.revealed) .body{cursor:pointer}
+
+/* 字典彈窗 */
+#dictPop{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(520px,calc(100% - 24px));max-height:60vh;overflow-y:auto;background:#fff;border-radius:var(--radius);padding:18px 20px;box-shadow:0 8px 30px rgba(60,40,10,.2);z-index:20}
+#dictPop .word{font-size:1.4rem;font-weight:700}
+#dictPop .pos{font-weight:700;color:var(--accent);margin-top:8px}
+#dictPop ol{margin:4px 0;padding-left:22px}
+#dictPop .close{position:absolute;right:12px;top:12px;padding:4px 12px}
+#phraseBtn{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:21;box-shadow:0 4px 16px rgba(0,0,0,.2)}
+
+/* 單字本 */
+.wb-item{border-bottom:1px solid var(--line);padding:10px 0}
+.wb-item .head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.wb-item .txt{font-weight:700;font-size:1.05rem}
+.wb-item .tag{font-size:.72rem;background:#f3eee4;border-radius:999px;padding:1px 8px;color:var(--muted);margin-left:6px;font-weight:400}
+.wb-item .sent{font-size:.88rem;color:#6b6559}
+.wb-item textarea{min-height:50px;font-size:.9rem;margin-top:4px}
+.wb-item .acts button{padding:2px 10px;font-size:.8rem}
+#wbList{max-height:60vh;overflow-y:auto}
+
+/* 待練清單 */
+#vlList{display:grid;gap:12px}
+@media(min-width:960px){#vlList{grid-template-columns:1fr 1fr}}
+.vl-item{display:flex;gap:12px;padding:12px;border:1.5px solid var(--line);border-radius:18px}
+.vl-item img,.vl-item .ph{width:128px;height:72px;object-fit:cover;border-radius:12px;flex-shrink:0;background:#f3eee4;display:flex;align-items:center;justify-content:center;font-size:1.6rem;color:var(--muted)}
+.vl-body{flex:1;min-width:0}
+.vl-title{font-weight:700;line-height:1.4}
+.vl-body select{width:auto;padding:4px 10px;font-size:.85rem}
+.vl-body input{padding:6px 12px;font-size:.9rem}
+.vl-body .btn,.vl-body button{padding:4px 12px;font-size:.85rem;text-decoration:none}
+.tag{font-size:.75rem;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:1px 8px}
+
+/* 手機：影片和播放鍵固定在畫面上方 */
+@media(max-width:959px){
+  .grid{display:flex;flex-direction:column;gap:0}
+  .col{display:contents}
+  .c-load{order:1}.c-player{order:2}.c-settings{order:3}.c-subload{order:4}.c-subs{order:5}
+  .c-player{position:sticky;top:0;z-index:10;margin:0 -16px 16px;padding:10px 12px;border-radius:0 0 var(--radius) var(--radius)}
+  .c-player .ctrl-group{margin-top:8px;flex-wrap:nowrap;justify-content:space-between}
+  .transport .lbl{display:none}
+  .transport button{padding:8px 14px}
+  #subs{max-height:none;overflow:visible}
+  .vl-item img,.vl-item .ph{width:96px;height:54px}
+}
+</style>
+</head>
+<body class="mode-both">
+<div class="wrap">
+
+  <div class="card">
+    <h1>🎧 英文聽力練習</h1>
+    <div class="muted">貼上 YouTube 或 Podcast 連結 → 載入字幕 → 跟著字幕練聽力。所有資料只存在這台裝置的瀏覽器裡。</div>
+  </div>
+
+  <div class="grid">
+    <!-- ===== 左欄：載入 + 播放 ===== -->
+    <div class="col">
+      <div class="card c-load">
+        <h2>1. 貼上連結</h2>
+        <div class="tabs" id="srcTabs">
+          <button data-tab="link" class="on">YouTube／Podcast 連結</button>
+          <button data-tab="file">上傳檔案</button>
+        </div>
+        <div data-pane="link">
+          <div class="row" style="flex-wrap:nowrap">
+            <input type="url" id="linkUrl" placeholder="YouTube、Apple Podcasts 單集或 .mp3 連結">
+            <button class="primary" id="linkLoad">載入</button>
+          </div>
+          <div class="muted" style="margin-top:6px">支援：YouTube 影片、Apple Podcasts 單集連結（網址有 ?i=）、直接的 mp3 連結。Spotify 不開放音檔，無法使用。</div>
+        </div>
+        <div data-pane="file" class="hidden">
+          <label class="btn">選擇檔案（mp3、m4a、mp4…）<input type="file" id="mediaFile" accept="audio/*,video/*"></label>
+          <div class="muted" style="margin-top:6px">檔案只在你的瀏覽器裡播放，不會上傳到任何伺服器。</div>
+        </div>
+      </div>
+
+      <div class="card c-player sticky">
+        <div id="playerBox" class="hidden"><div id="ytPlayer"></div></div>
+        <div id="noPlayer" class="muted">尚未載入影音</div>
+        <div class="ctrl-group row transport">
+          <button id="prevBtn" title="上一句（←）">⏮<span class="lbl"> 上一句</span></button>
+          <button id="playBtn" class="primary" title="播放／暫停">▶︎ 播放</button>
+          <button id="replayBtn" title="重聽這句（R）">↺<span class="lbl"> 重聽</span></button>
+          <button id="nextBtn" title="下一句（→）"><span class="lbl">下一句 </span>⏭</button>
+          <button id="saveVideoBtn" class="hidden" title="存到待練清單">📌<span class="lbl"> 存到清單</span></button>
+        </div>
+      </div>
+
+      <div class="card c-settings">
+        <div class="row" id="speedBtns"><span class="label">速度</span></div>
+        <div class="ctrl-group row" id="modeBtns">
+          <span class="label">字幕</span>
+          <button data-mode="en">只有英文</button>
+          <button data-mode="both" class="on">中英</button>
+          <button data-mode="zh">只有中文</button>
+        </div>
+        <div class="ctrl-group row">
+          <span class="label">練習</span>
+          <button id="dictBtn">✍️ 聽寫模式（遮字幕）</button>
+          <button id="autoPauseBtn">⏸ 每句自動暫停</button>
+        </div>
+        <div class="muted" style="margin-top:8px">小技巧：點單字查字典；選取幾個字可存成片語；每句左邊 🔁 可單句循環。</div>
+      </div>
+    </div>
+
+    <!-- ===== 右欄：字幕 ===== -->
+    <div class="col">
+      <div class="card c-subload">
+        <h2>2. 載入字幕</h2>
+        <div class="tabs" id="subTabs">
+          <button data-tab="paste" class="on">貼上 YouTube 轉錄稿</button>
+          <button data-tab="subfile">上傳 .srt / .vtt</button>
+          <button data-tab="whisper">自動轉錄（AI）</button>
+        </div>
+        <div data-pane="paste">
+          <textarea id="pasteBox" placeholder="0:00&#10;Hello everyone, welcome back...&#10;0:04&#10;Today we're going to..."></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="primary" id="pasteLoad">套用字幕</button>
+            <span class="muted">YouTube 影片下方「…更多」→「顯示轉錄稿」→ 全選複製後貼上</span>
+          </div>
+        </div>
+        <div data-pane="subfile" class="hidden">
+          <label class="btn">選擇字幕檔<input type="file" id="subFile" accept=".srt,.vtt,text/vtt"></label>
+        </div>
+        <div data-pane="whisper" class="hidden">
+          <div class="muted">用 AI（Whisper）在你的瀏覽器裡把 Podcast／音檔轉成有時間軸的英文字幕。免費，但需要時間，建議用電腦、單集 60 分鐘以內。第一次使用要下載模型。YouTube 影片不能用這個功能。</div>
+          <div class="row" style="margin-top:8px;flex-wrap:nowrap">
+            <select id="wModel">
+              <option value="Xenova/whisper-tiny.en">快速（tiny，約 40MB，準確度普通）</option>
+              <option value="Xenova/whisper-base.en" selected>平衡（base，約 80MB，建議）</option>
+              <option value="Xenova/whisper-small.en">較準（small，約 250MB，很慢）</option>
+            </select>
+            <button class="primary" id="wRun">開始轉錄</button>
+          </div>
+        </div>
+        <div class="status" id="subStatus"></div>
+      </div>
+
+      <div class="card c-subs">
+        <div class="row" style="justify-content:space-between;margin-bottom:8px">
+          <h2 style="margin:0" id="subTitle">字幕</h2>
+          <div class="row">
+            <button id="trBtn" title="把英文字幕翻成繁體中文">🌐 翻譯中文</button>
+            <button id="srtBtn" title="下載成 .srt 字幕檔">⬇ 字幕檔</button>
+          </div>
+        </div>
+        <div class="status" id="trStatus"></div>
+        <div id="subs"><div class="muted">字幕會顯示在這裡</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 待練清單 ===== -->
+  <div class="card">
+    <h2>📌 待練清單 <span class="muted" id="vlCount"></span></h2>
+    <div class="row" style="flex-wrap:nowrap;margin-bottom:8px">
+      <input type="url" id="vlUrl" placeholder="看到不錯的影片或 Podcast，先把連結存在這裡">
+      <button class="primary" id="vlAdd">存起來</button>
+    </div>
+    <div class="tabs" id="vlFilter">
+      <button data-f="all" class="on">全部</button>
+      <button data-f="todo">待練</button>
+      <button data-f="doing">練習中</button>
+      <button data-f="done">練完了</button>
+    </div>
+    <div id="vlList"></div>
+  </div>
+
+  <!-- ===== 單字本 ===== -->
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px">
+      <h2 style="margin:0">📒 我的單字本 <span class="muted" id="wbCount"></span></h2>
+      <div class="row">
+        <button id="expJson" title="單字本、待練清單、已存字幕">匯出完整備份</button>
+        <button id="expCsv">匯出 Excel（CSV）</button>
+        <label class="btn">匯入備份<input type="file" id="impJson" accept=".json,application/json"></label>
+      </div>
+    </div>
+    <input type="text" id="wbSearch" placeholder="搜尋單字或片語…" style="margin-bottom:8px">
+    <div id="wbList"></div>
+  </div>
+
+  <div class="muted" style="text-align:center;padding:8px 0 24px">字典：Free Dictionary API・翻譯：Chrome 內建翻譯或 MyMemory・轉錄：Whisper（transformers.js）</div>
+</div>
+
+<div id="dictPop" class="hidden"></div>
+<button id="phraseBtn" class="primary hidden">＋ 把選取的片語存進單字本</button>
+
+<script>
+/* =========================================================
+   設定：常改的東西放這裡
+   ========================================================= */
+const SPEEDS = [0.5, 0.75, 0.9, 1, 1.25, 1.5];
+const WHISPER_LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
+const WHISPER_BLOCK_SEC = 120;  // 每次轉錄 2 分鐘一段，才能顯示進度
+
+/* =========================================================
+   小工具
+   ========================================================= */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt = sec => { sec = Math.max(0, Math.floor(sec)); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  return (h ? h + ':' + String(m).padStart(2,'0') : m) + ':' + String(s).padStart(2,'0'); };
+const store = {
+  get(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){ alert('瀏覽器儲存空間滿了，請先匯出備份並刪除一些資料。'); } }
+};
+function download(name, text, type){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type}));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function setupTabs(tabsSel){
+  const tabs = $(tabsSel);
+  tabs.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    tabs.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+    const card = tabs.parentElement;
+    card.querySelectorAll('[data-pane]').forEach(p => p.classList.toggle('hidden', p.dataset.pane !== b.dataset.tab));
+  });
+}
+setupTabs('#srcTabs'); setupTabs('#subTabs');
+
+/* =========================================================
+   狀態
+   ========================================================= */
+let lines = [];          // [{s:開始秒, e:結束秒, en:英文, zh:中文}]
+let source = {key:'', title:'', file:null, audioUrl:'', link:null};
+let player = null;       // 統一的播放器介面
+let activeIdx = -1, loopIdx = -1, autoPause = false, pausedAt = -1, rate = 1;
+let words = store.get('elt_words', []);
+let videos = store.get('elt_videos', []);   // 待練清單
+
+/* =========================================================
+   播放器：YouTube 或 音檔／影片 共用同一組操作
+   ========================================================= */
+let ytApiReady = null;
+function loadYtApi(){
+  if (!ytApiReady) ytApiReady = new Promise(res => {
+    window.onYouTubeIframeAPIReady = res;
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s);
+  });
+  return ytApiReady;
+}
+function parseYtId(url){
+  const m = url.match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/|\/live\/)([\w-]{11})/);
+  return m ? m[1] : (/^[\w-]{11}$/.test(url.trim()) ? url.trim() : null);
+}
+let ytObj = null;
+async function loadYouTube(id, title){
+  await loadYtApi();
+  showPlayerBox('yt');
+  if (ytObj) { ytObj.cueVideoById(id); }
+  else {
+    await new Promise(res => {
+      ytObj = new YT.Player('ytPlayer', { videoId:id, playerVars:{playsinline:1, rel:0, cc_load_policy:0},
+        events:{ onReady:res, onStateChange:updatePlayBtn, onError:e => alert('YouTube 播放錯誤（代碼 ' + e.data + '）。部分影片不允許嵌入播放。') } });
+    });
+  }
+  player = {
+    time: () => ytObj.getCurrentTime ? ytObj.getCurrentTime() : 0,
+    seek: t => ytObj.seekTo(t, true),
+    play: () => ytObj.playVideo(),
+    pause: () => ytObj.pauseVideo(),
+    playing: () => ytObj.getPlayerState && ytObj.getPlayerState() === 1,
+    rate: r => ytObj.setPlaybackRate(r)
+  };
+  player.rate(rate);
+  setSource('yt:' + id, title || 'YouTube ' + id);
+  setTimeout(() => {   // 從播放器補抓影片標題
+    const t = ytObj.getVideoData && ytObj.getVideoData().title; if (!t || source.key !== 'yt:' + id) return;
+    source.title = t; saveTranscript(); renderTitle();
+    const v = videos.find(x => x.key === source.key); if (v && v.title.startsWith('YouTube ')) { v.title = t; saveVideos(); }
+  }, 2000);
+}
+function loadMedia(src, isVideo, key, title){
+  showPlayerBox(isVideo ? 'video' : 'audio');
+  const box = $('#playerBox');
+  box.querySelectorAll('audio,video').forEach(x => x.remove());
+  const el = document.createElement(isVideo ? 'video' : 'audio');
+  el.src = src; el.controls = true; el.playsInline = true; el.preload = 'metadata';
+  el.onplay = el.onpause = updatePlayBtn;
+  box.appendChild(el);
+  player = {
+    time: () => el.currentTime, seek: t => { el.currentTime = t; },
+    play: () => el.play(), pause: () => el.pause(), playing: () => !el.paused,
+    rate: r => { el.playbackRate = r; el.preservesPitch = true; }
+  };
+  player.rate(rate);
+  setSource(key, title);
+}
+function showPlayerBox(kind){
+  $('#noPlayer').classList.add('hidden');
+  const box = $('#playerBox'); box.classList.remove('hidden'); box.classList.toggle('audio', kind === 'audio');
+  const yt = document.getElementById('ytPlayer');   // YouTube 會把 div 換成 iframe
+  if (yt) yt.style.display = kind === 'yt' ? '' : 'none';
+  if (kind === 'yt') { box.querySelectorAll('audio,video').forEach(x => { x.pause(); x.remove(); }); }
+  else if (ytObj && ytObj.pauseVideo) ytObj.pauseVideo();
+}
+
+/* ---------- 連結解析：YouTube / Apple Podcasts / mp3 ---------- */
+function jsonp(url){
+  return new Promise((res, rej) => {
+    const cb = 'jp' + Date.now() + Math.floor(Math.random() * 1000), sc = document.createElement('script');
+    window[cb] = d => { res(d); delete window[cb]; sc.remove(); };
+    sc.onerror = () => { rej(new Error('連不到 Apple Podcasts，請稍後再試。')); sc.remove(); };
+    sc.src = url + '&callback=' + cb; document.head.appendChild(sc);
+  });
+}
+async function ytTitle(id){
+  try { const j = await (await fetch('https://noembed.com/embed?url=https://www.youtube.com/watch?v=' + id)).json(); return j.title || ''; }
+  catch { return ''; }
+}
+async function resolveLink(url){
+  url = url.trim();
+  const id = parseYtId(url);
+  if (id) return {kind:'yt', id, key:'yt:' + id, url:'https://www.youtube.com/watch?v=' + id,
+    thumb:'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg', title: (await ytTitle(id)) || 'YouTube ' + id};
+  if (/podcasts\.apple\.com/.test(url)) {
+    const pid = (url.match(/\/id(\d+)/) || [])[1], ep = (url.match(/[?&]i=(\d+)/) || [])[1];
+    if (!pid || !ep) throw new Error('請貼 Podcast「單集」的連結（網址裡要有 ?i=）。\n在 Apple Podcasts 點單集的「分享」→「拷貝連結」就是。');
+    const data = await jsonp('https://itunes.apple.com/lookup?id=' + pid + '&entity=podcastEpisode&limit=200');
+    const e = (data.results || []).find(r => String(r.trackId) === ep);
+    if (!e || !e.episodeUrl) throw new Error('找不到這一集的音檔（Apple 只提供最近 200 集）。');
+    return {kind:'audio', audio:e.episodeUrl, key:'ap:' + ep, url, title:e.trackName + (e.collectionName ? '｜' + e.collectionName : ''), thumb:e.artworkUrl160 || e.artworkUrl60 || ''};
+  }
+  if (/spotify\.com/.test(url)) throw new Error('Spotify 不開放音檔，沒辦法使用。\n可以在 Apple Podcasts 或 YouTube 找同一集。');
+  if (/^https?:\/\//.test(url)) return {kind:'audio', audio:url, key:'url:' + url, url, thumb:'',
+    title: decodeURIComponent(url.split('/').pop().split('?')[0]) || url};
+  throw new Error('看不懂這個連結，請確認網址。');
+}
+async function openLink(info){
+  source.file = null; source.audioUrl = info.kind === 'audio' ? info.audio : ''; source.link = info;
+  if (info.kind === 'yt') await loadYouTube(info.id, info.title);
+  else loadMedia(info.audio, /\.(mp4|webm|mov)(\?|$)/i.test(info.audio), info.key, info.title);
+  const v = videos.find(x => x.key === info.key);
+  if (v && v.status === 'todo') { v.status = 'doing'; saveVideos(); }
+  updateSaveBtn();
+  if (info.kind === 'audio' && !lines.length) $$('#subTabs button')[2].click();
+  if (info.kind === 'yt' && !lines.length) $$('#subTabs button')[0].click();
+  if (matchMedia('(max-width:959px)').matches) $('.c-player').scrollIntoView({behavior:'smooth'});
+}
+$('#linkLoad').onclick = async () => {
+  const btn = $('#linkLoad'); btn.disabled = true;
+  try { $('#subStatus').textContent = '讀取連結中…'; await openLink(await resolveLink($('#linkUrl').value)); }
+  catch (err) { alert(err.message); $('#subStatus').textContent = ''; }
+  btn.disabled = false;
+};
+$('#linkUrl').onkeydown = e => { if (e.key === 'Enter') $('#linkLoad').click(); };
+$('#mediaFile').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  source.file = f; source.audioUrl = ''; source.link = null; updateSaveBtn();
+  loadMedia(URL.createObjectURL(f), f.type.startsWith('video'), 'file:' + f.name + ':' + f.size, f.name);
+  if (!lines.length) $$('#subTabs button')[2].click();   // 自動切到「自動轉錄」
+};
+
+/* 播放控制 */
+function updatePlayBtn(){ $('#playBtn').textContent = player && player.playing() ? '⏸ 暫停' : '▶︎ 播放'; }
+function playLine(i){
+  if (!player || !lines[i]) return;
+  pausedAt = -1; player.seek(lines[i].s + 0.01); player.play();
+}
+$('#playBtn').onclick = () => { if (!player) return; player.playing() ? player.pause() : (pausedAt = -1, player.play()); };
+$('#replayBtn').onclick = () => playLine(Math.max(0, activeIdx));
+$('#prevBtn').onclick = () => playLine(Math.max(0, activeIdx - 1));
+$('#nextBtn').onclick = () => playLine(Math.min(lines.length - 1, activeIdx + 1));
+document.addEventListener('keydown', e => {
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowLeft') $('#prevBtn').click();
+  else if (e.key === 'ArrowRight') $('#nextBtn').click();
+  else if (e.key === 'r' || e.key === 'R') $('#replayBtn').click();
+  else if (e.key === 'Escape') hideDict();
+});
+
+/* 速度 */
+SPEEDS.forEach(s => {
+  const b = document.createElement('button'); b.textContent = s + 'x'; b.dataset.s = s;
+  if (s === 1) b.classList.add('on');
+  b.onclick = () => { rate = s; if (player) player.rate(s); $$('#speedBtns button').forEach(x => x.classList.toggle('on', x === b)); };
+  $('#speedBtns').appendChild(b);
+});
+
+/* 字幕顯示模式 */
+$('#modeBtns').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.body.classList.remove('mode-en', 'mode-both', 'mode-zh');
+  document.body.classList.add('mode-' + b.dataset.mode);
+  $$('#modeBtns button').forEach(x => x.classList.toggle('on', x === b));
+  if (b.dataset.mode !== 'en' && lines.length && !lines.some(l => l.zh)) $('#trStatus').textContent = '還沒有中文翻譯，按右上角「🌐 翻譯中文」產生。';
+});
+$('#dictBtn').onclick = e => {
+  document.body.classList.toggle('dict'); e.target.classList.toggle('on');
+  $$('.line.revealed').forEach(l => l.classList.remove('revealed'));
+};
+$('#autoPauseBtn').onclick = e => { autoPause = !autoPause; e.target.classList.toggle('on', autoPause); };
+
+/* 每 0.2 秒檢查播放位置：同步高亮、單句循環、自動暫停 */
+let userScrollAt = 0;
+$('#subs').addEventListener('wheel', () => userScrollAt = Date.now());
+$('#subs').addEventListener('touchmove', () => userScrollAt = Date.now());
+window.addEventListener('touchmove', () => userScrollAt = Date.now());
+setInterval(() => {
+  if (!player || !lines.length) return;
+  const t = player.time();
+  if (loopIdx >= 0 && (t >= lines[loopIdx].e || t < lines[loopIdx].s - 1)) { player.seek(lines[loopIdx].s + 0.01); return; }
+  if (autoPause && activeIdx >= 0 && player.playing() && t >= lines[activeIdx].e - 0.15 && pausedAt !== activeIdx) {
+    pausedAt = activeIdx; player.pause(); return;
+  }
+  if (pausedAt >= 0 && !player.playing()) { updatePlayBtn(); return; }  // 自動暫停時停在剛聽完的那句
+  let i = lines.findIndex(l => t >= l.s && t < l.e);
+  if (i < 0) { // 落在兩句中間：保持上一句
+    i = -1; for (let k = 0; k < lines.length && lines[k].s <= t; k++) i = k;
+  }
+  if (i !== activeIdx) setActive(i);
+  updatePlayBtn();
+}, 200);
+
+function setActive(i){
+  const old = $('#subs .line.active'); if (old) old.classList.remove('active');
+  activeIdx = i; if (i < 0) return;
+  pausedAt = pausedAt === i ? i : -1;
+  const el = $('#subs').children[i]; if (!el) return;
+  el.classList.add('active');
+  if (Date.now() - userScrollAt > 3000) {
+    const box = $('#subs');
+    if (matchMedia('(max-width:959px)').matches) {   // 手機：整頁捲動，避開上方固定的播放器
+      const ph = $('.c-player').getBoundingClientRect().height;
+      window.scrollTo({top: el.getBoundingClientRect().top + scrollY - ph - 40, behavior:'smooth'});
+    } else box.scrollTo({top: el.offsetTop - box.clientHeight / 3, behavior:'smooth'});
+  }
+}
+
+/* =========================================================
+   字幕：解析、顯示、存檔
+   ========================================================= */
+function toSec(str){ // "1:02:03,500" "01:02.5" "1:05"
+  const p = str.trim().replace(',', '.').split(':').map(Number);
+  return p.reduce((a, b) => a * 60 + b, 0);
+}
+function parseSrtVtt(text){
+  const out = [];
+  const blocks = text.replace(/\r/g, '').split(/\n\s*\n/);
+  for (const b of blocks) {
+    const ls = b.split('\n'); const ti = ls.findIndex(l => l.includes('-->'));
+    if (ti < 0) continue;
+    const [a, z] = ls[ti].split('-->'); const en = ls.slice(ti + 1).join(' ').replace(/<[^>]+>/g, '').trim();
+    if (en) out.push({s: toSec(a), e: toSec(z.trim().split(' ')[0]), en});
+  }
+  return out;
+}
+function parseTranscript(text){ // YouTube 轉錄稿：時間 + 文字
+  const time = /^(\d{1,2}:)?\d{1,2}:\d{2}$/;
+  const dur = /^(\d+\s*(hours?|minutes?|seconds?|小時|分鐘|秒鐘|秒)[,、\s]*)+$/i;  // YouTube 會夾帶「2 seconds」之類的字
+  const out = []; let cur = null;
+  for (let raw of text.replace(/\r/g, '').split('\n')) {
+    const l = raw.trim(); if (!l || dur.test(l)) continue;
+    const m = l.match(/^((?:\d{1,2}:)?\d{1,2}:\d{2})\s+(.+)$/);
+    if (time.test(l)) { cur = {s: toSec(l), en: ''}; out.push(cur); }
+    else if (m) { cur = {s: toSec(m[1]), en: m[2]}; out.push(cur); }
+    else if (cur) cur.en += (cur.en ? ' ' : '') + l;
+  }
+  const res = out.filter(x => x.en);
+  res.forEach((x, i) => x.e = res[i + 1] ? res[i + 1].s : x.s + 5);
+  return res;
+}
+function setLines(arr, msg){
+  lines = arr.map(l => ({s:l.s, e:Math.max(l.e, l.s + 0.3), en:l.en.replace(/\s+/g, ' ').trim(), zh:l.zh || ''}));
+  loopIdx = -1; activeIdx = -1;
+  renderSubs(); saveTranscript();
+  $('#subStatus').textContent = msg || ('已載入 ' + lines.length + ' 句字幕。');
+}
+$('#pasteLoad').onclick = () => {
+  const t = $('#pasteBox').value;
+  const arr = t.includes('-->') ? parseSrtVtt(t) : parseTranscript(t);
+  if (!arr.length) return alert('找不到時間軸。請確認貼上的內容有「0:00」這類時間。');
+  setLines(arr);
+};
+$('#subFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const arr = parseSrtVtt(await f.text());
+  if (!arr.length) return alert('讀不到字幕內容，請確認是 .srt 或 .vtt 檔。');
+  setLines(arr);
+};
+
+function renderTitle(){ $('#subTitle').textContent = source.title ? '字幕｜' + source.title : '字幕'; }
+function renderSubs(){
+  const saved = new Set(words.map(w => w.text.toLowerCase()));
+  $('#subs').innerHTML = lines.map((l, i) => `
+    <div class="line${i === loopIdx ? ' loopon' : ''}" data-i="${i}">
+      <div class="tools">
+        <button data-act="play" title="從這句播放">▶</button>
+        <button data-act="loop" class="${i === loopIdx ? 'loop' : ''}" title="單句循環">🔁</button>
+      </div>
+      <div class="body">
+        <div class="t">${fmt(l.s)}</div>
+        <div class="en">${l.en.split(/([A-Za-z][A-Za-z'’-]*)/).map((p, k) =>
+          k % 2 ? `<span class="w${saved.has(p.toLowerCase()) ? ' saved' : ''}">${esc(p)}</span>` : esc(p)).join('')}</div>
+        <div class="zh">${esc(l.zh)}</div>
+      </div>
+    </div>`).join('') || '<div class="muted">字幕會顯示在這裡</div>';
+  renderTitle();
+  if (activeIdx >= 0) setActive(activeIdx);
+}
+$('#subs').addEventListener('click', e => {
+  const line = e.target.closest('.line'); if (!line) return;
+  const i = +line.dataset.i, act = e.target.dataset.act;
+  if (act === 'play') return playLine(i);
+  if (act === 'loop') {
+    loopIdx = loopIdx === i ? -1 : i;
+    $$('#subs button[data-act=loop]').forEach((b, k) => b.classList.toggle('loop', k === loopIdx));
+    if (loopIdx >= 0) playLine(i);
+    return;
+  }
+  if (document.body.classList.contains('dict') && !line.classList.contains('revealed')) { line.classList.add('revealed'); return; }
+  if (String(getSelection()).trim()) return;     // 正在選取片語
+  if (e.target.classList.contains('w')) lookup(e.target.textContent, i);
+});
+
+/* 字幕存在這台裝置：下次打開同一部影片／同一個檔案會自動帶回 */
+function saveTranscript(){
+  if (!source.key || !lines.length) return;
+  store.set('elt_tx_' + source.key, {title: source.title, lines});
+}
+function setSource(key, title){
+  source.key = key; source.title = title;
+  const old = store.get('elt_tx_' + key, null);
+  if (old && old.lines && old.lines.length) {
+    source.title = old.title || title;
+    setLines(old.lines, '已自動帶回上次的字幕（' + old.lines.length + ' 句）。');
+  } else { lines = []; renderSubs(); $('#subStatus').textContent = '影音已載入，接著載入字幕。'; }
+}
+$('#srtBtn').onclick = () => {
+  if (!lines.length) return;
+  const ts = s => { const ms = Math.round(s * 1000); const h = Math.floor(ms/3600000), m = Math.floor(ms%3600000/60000), sec = Math.floor(ms%60000/1000);
+    return [h, m, sec].map(x => String(x).padStart(2, '0')).join(':') + ',' + String(ms % 1000).padStart(3, '0'); };
+  const zhOn = !document.body.classList.contains('mode-en');
+  download((source.title || 'subtitles').replace(/[\\/:*?"<>|]/g, '_') + '.srt',
+    lines.map((l, i) => `${i + 1}\n${ts(l.s)} --> ${ts(l.e)}\n${l.en}${zhOn && l.zh ? '\n' + l.zh : ''}\n`).join('\n'), 'text/plain');
+};
+
+/* =========================================================
+   翻譯：優先用 Chrome 內建翻譯（電腦版 Chrome，免費無上限），
+   其他瀏覽器改用 MyMemory（免費，每天約 5000 字元）
+   ========================================================= */
+let chromeTr = null, chromeTrFailed = false;
+// allowDownload=true 時才會下載語言包（只在按「翻譯中文」時），查單字不等下載
+async function getTranslator(allowDownload){
+  if (chromeTr) return chromeTr;
+  if (!('Translator' in self) || chromeTrFailed) return null;
+  try {
+    const av = await Translator.availability({sourceLanguage:'en', targetLanguage:'zh-Hant'});
+    if (av === 'unavailable' || (av !== 'available' && !allowDownload)) return null;
+    chromeTr = await Promise.race([
+      Translator.create({sourceLanguage:'en', targetLanguage:'zh-Hant',
+        monitor(m){ m.addEventListener('downloadprogress', e => $('#trStatus').textContent = '下載 Chrome 翻譯語言包… ' + Math.round(e.loaded * 100) + '%'); }}),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 90000))
+    ]);
+    return chromeTr;
+  } catch { chromeTrFailed = true; return null; }
+}
+async function translate(text, allowDownload){
+  const tr = await getTranslator(allowDownload);
+  if (tr) return tr.translate(text);
+  const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|zh-TW&q=' + encodeURIComponent(text.slice(0, 450)));
+  const j = await r.json();
+  if (j.responseStatus != 200) throw new Error(j.responseDetails || '翻譯服務暫時不能用');
+  return j.responseData.translatedText;
+}
+let translating = false;
+$('#trBtn').onclick = async () => {
+  if (!lines.length || translating) return;
+  translating = true; $('#trBtn').disabled = true;
+  const todo = lines.filter(l => !l.zh);
+  const useChrome = !!(await getTranslator(true));
+  if (!useChrome) {
+    const chars = todo.reduce((a, l) => a + l.en.length, 0);
+    if (!confirm(`這個瀏覽器沒有內建翻譯，會改用免費的 MyMemory 服務（每天約 5000 字元額度）。\n這次需要約 ${chars} 字元，要繼續嗎？\n（用電腦版 Chrome 開啟就沒有額度限制）`)) { translating = false; $('#trBtn').disabled = false; return; }
+  }
+  let n = 0;
+  try {
+    for (const l of todo) {
+      l.zh = await translate(l.en, true); n++;
+      $('#trStatus').textContent = `翻譯中（${useChrome ? 'Chrome 內建' : 'MyMemory'}）… ${n} / ${todo.length}`;
+      if (n % 10 === 0) { renderSubs(); saveTranscript(); }
+    }
+    $('#trStatus').textContent = '翻譯完成（機器翻譯，僅供參考）。';
+  } catch (err) {
+    $('#trStatus').textContent = `翻譯到第 ${n} 句停住：${err.message}\n可能是今天的免費額度用完了，已翻好的會保留，明天可以按一次繼續。`;
+  }
+  renderSubs(); saveTranscript();
+  translating = false; $('#trBtn').disabled = false;
+};
+
+/* =========================================================
+   字典：Free Dictionary API（英英）＋ 中文意思（翻譯）
+   ========================================================= */
+let dictCtx = null;
+async function lookup(raw, lineIdx){
+  const word = raw.replace(/[’]/g, "'").replace(/'s$/i, '').toLowerCase();
+  dictCtx = {text: word, type:'word', lineIdx, note:''};
+  const pop = $('#dictPop'); pop.classList.remove('hidden');
+  pop.innerHTML = `<button class="close" onclick="hideDict()">✕</button><div class="word">${esc(word)}</div><div class="muted">查詢中…</div>`;
+  let html = '', note = '';
+  const zh = translate(word).catch(() => '');
+  try {
+    const r = await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(word));
+    if (!r.ok) throw 0;
+    const data = await r.json(); const d = data[0];
+    const ph = (d.phonetics || []).find(p => p.audio) || {};
+    html += `<div class="muted">${esc(d.phonetic || ph.text || '')} ${ph.audio ? `<button onclick="new Audio('${esc(ph.audio)}').play()">🔊 發音</button>` : ''}</div>`;
+    data.flatMap(x => x.meanings).slice(0, 4).forEach(m => {
+      html += `<div class="pos">${esc(m.partOfSpeech)}</div><ol>` +
+        m.definitions.slice(0, 2).map(d => `<li>${esc(d.definition)}${d.example ? `<div class="muted">e.g. ${esc(d.example)}</div>` : ''}</li>`).join('') + '</ol>';
+    });
+    note = data[0].meanings[0].definitions[0].definition;
+  } catch { html += '<div class="muted">英英字典查不到（可能是變化形、人名或口語）。</div>'; }
+  dictCtx.note = note;
+  if (dictCtx.text !== word) return;  // 已經查了別的字
+  pop.innerHTML = `<button class="close" onclick="hideDict()">✕</button>
+    <div class="word">${esc(word)}</div>
+    <div id="zhGloss" class="muted">中文翻譯中…</div>
+    ${html}
+    <div class="row" style="margin-top:10px">
+      <button class="primary" onclick="saveCurrent()">＋ 存進單字本</button>
+      <a class="btn" target="_blank" rel="noopener" href="https://dictionary.cambridge.org/zht/詞典/英語-漢語-繁體/${encodeURIComponent(word)}">劍橋英漢字典 ↗</a>
+    </div>`;
+  const zhText = await zh;
+  if (dictCtx.text !== word || !$('#zhGloss')) return;
+  if (zhText) { dictCtx.note = zhText + (note ? '｜' + note : ''); $('#zhGloss').outerHTML = `<div><b>中文：</b>${esc(zhText)} <span class="muted">（機器翻譯）</span></div>`; }
+  else $('#zhGloss').textContent = '';
+}
+function hideDict(){ $('#dictPop').classList.add('hidden'); }
+
+/* 選取片語 → 出現「存片語」按鈕 */
+let selTimer;
+document.addEventListener('selectionchange', () => {
+  clearTimeout(selTimer);
+  selTimer = setTimeout(() => {
+    const sel = getSelection(), txt = String(sel).replace(/\s+/g, ' ').trim();
+    const inSubs = sel.rangeCount && $('#subs').contains(sel.getRangeAt(0).commonAncestorContainer);
+    if (txt && inSubs && txt.length < 200) {
+      const line = (sel.anchorNode.parentElement || sel.anchorNode).closest('.line');
+      dictCtx = {text: txt, type: txt.includes(' ') ? 'phrase' : 'word', lineIdx: line ? +line.dataset.i : activeIdx, note:''};
+      $('#phraseBtn').classList.remove('hidden');
+    } else $('#phraseBtn').classList.add('hidden');
+  }, 300);
+});
+$('#phraseBtn').onclick = async () => {
+  $('#phraseBtn').classList.add('hidden');
+  const ctx = dictCtx; getSelection().removeAllRanges();
+  ctx.note = await translate(ctx.text).catch(() => '');
+  dictCtx = ctx; saveCurrent();
+};
+
+/* =========================================================
+   單字本（存在這台裝置的 localStorage）
+   ========================================================= */
+function saveCurrent(){
+  if (!dictCtx) return;
+  const l = lines[dictCtx.lineIdx] || {};
+  if (words.some(w => w.text.toLowerCase() === dictCtx.text.toLowerCase() && w.sentence === (l.en || ''))) { toast('已經存過了'); return; }
+  words.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    text: dictCtx.text, type: dictCtx.type, note: dictCtx.note || '',
+    sentence: l.en || '', time: l.s ?? null, sourceKey: source.key, sourceTitle: source.title,
+    added: new Date().toISOString()
+  });
+  store.set('elt_words', words);
+  hideDict(); renderWords(); renderSubs(); toast('已存進單字本：' + dictCtx.text);
+}
+function toast(msg){ $('#trStatus').textContent = msg; }
+function renderWords(){
+  const q = $('#wbSearch').value.trim().toLowerCase();
+  const list = words.filter(w => !q || (w.text + w.note + w.sentence).toLowerCase().includes(q));
+  $('#wbCount').textContent = `（${words.length}）`;
+  $('#wbList').innerHTML = list.map(w => `
+    <div class="wb-item" data-id="${w.id}">
+      <div class="head">
+        <div><span class="txt">${esc(w.text)}</span><span class="tag">${w.type === 'phrase' ? '片語' : '單字'}</span></div>
+        <div class="acts row">
+          ${w.time != null ? `<button data-act="go" title="${esc(w.sourceTitle || '')}">▶ ${fmt(w.time)}</button>` : ''}
+          <button data-act="del">刪除</button>
+        </div>
+      </div>
+      ${w.sentence ? `<div class="sent">“${esc(w.sentence)}”</div>` : ''}
+      <textarea data-act="note" placeholder="筆記／中文意思">${esc(w.note)}</textarea>
+    </div>`).join('') || '<div class="muted">還沒有存任何單字。點字幕裡的單字，或選取幾個字就能存。</div>';
+}
+$('#wbSearch').oninput = renderWords;
+$('#wbList').addEventListener('click', e => {
+  const item = e.target.closest('.wb-item'); if (!item) return;
+  const w = words.find(x => x.id === item.dataset.id), act = e.target.dataset.act;
+  if (act === 'del' && confirm('刪除「' + w.text + '」？')) { words = words.filter(x => x !== w); store.set('elt_words', words); renderWords(); renderSubs(); }
+  if (act === 'go') {
+    if (w.sourceKey === source.key && player) { player.seek(w.time); player.play(); }
+    else if (w.sourceKey && (videos.some(v => v.key === w.sourceKey) || w.sourceKey.startsWith('yt:'))) {
+      const v = videos.find(x => x.key === w.sourceKey) || {kind:'yt', id:w.sourceKey.slice(3), key:w.sourceKey, title:w.sourceTitle};
+      openLink(v).then(() => setTimeout(() => { player.seek(w.time); player.play(); }, 1000));
+    }
+    else alert('這個字來自「' + (w.sourceTitle || '其他檔案') + '」，請先重新載入那個檔案。');
+  }
+});
+$('#wbList').addEventListener('change', e => {
+  if (e.target.dataset.act !== 'note') return;
+  const w = words.find(x => x.id === e.target.closest('.wb-item').dataset.id);
+  w.note = e.target.value; store.set('elt_words', words);
+});
+$('#expJson').onclick = () => {   // 完整備份：單字本＋待練清單＋已存字幕
+  const transcripts = {};
+  Object.keys(localStorage).filter(k => k.startsWith('elt_tx_')).forEach(k => transcripts[k] = store.get(k));
+  download('英文練習備份_' + new Date().toISOString().slice(0, 10) + '.json',
+    JSON.stringify({app:'english-listening', version:2, exported:new Date().toISOString(), words, videos, transcripts}), 'application/json');
+};
+$('#expCsv').onclick = () => {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['單字或片語', '類型', '筆記', '原句', '時間', '來源', '加入日期']].concat(
+    words.map(w => [w.text, w.type === 'phrase' ? '片語' : '單字', w.note, w.sentence, w.time != null ? fmt(w.time) : '', w.sourceTitle, w.added.slice(0, 10)]));
+  download('單字本_' + new Date().toISOString().slice(0, 10) + '.csv', '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv');
+};
+$('#impJson').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    let d = JSON.parse(await f.text());
+    if (Array.isArray(d)) d = {words: d};            // 舊版備份只有單字
+    if (!d.words && !d.videos) throw 0;
+    const wid = new Set(words.map(w => w.id)), vkey = new Set(videos.map(v => v.key)); let nw = 0, nv = 0, nt = 0;
+    (d.words || []).forEach(w => { if (w && w.text && !wid.has(w.id)) { words.push(w); nw++; } });
+    (d.videos || []).forEach(v => { if (v && v.key && !vkey.has(v.key)) { videos.push(v); nv++; } });
+    Object.entries(d.transcripts || {}).forEach(([k, v]) => { if (k.startsWith('elt_tx_') && !localStorage.getItem(k)) { store.set(k, v); nt++; } });
+    store.set('elt_words', words); saveVideos(); renderWords(); renderSubs();
+    alert(`匯入完成：新增 ${nw} 個單字、${nv} 部影片、${nt} 份字幕（重複的已略過）。`);
+  } catch { alert('這不是本工具的備份檔（.json）。'); }
+  e.target.value = '';
+};
+
+/* =========================================================
+   待練清單（存在這台裝置）
+   ========================================================= */
+const STATUS = {todo:'待練', doing:'練習中', done:'練完了'};
+let vlFilter = 'all';
+function saveVideos(){ store.set('elt_videos', videos); renderVideos(); updateSaveBtn(); }
+function addVideo(info, status){
+  if (videos.some(v => v.key === info.key)) return false;
+  videos.unshift({id: Date.now().toString(36), key:info.key, kind:info.kind, id2:info.id || '', audio:info.audio || '',
+    url:info.url, title:info.title, thumb:info.thumb || '', note:'', status, added:new Date().toISOString()});
+  videos[0].id = videos[0].id2 || videos[0].id;   // YouTube 用影片 id
+  saveVideos(); return true;
+}
+function updateSaveBtn(){
+  $('#saveVideoBtn').classList.toggle('hidden', !source.link || videos.some(v => v.key === source.link.key));
+}
+$('#saveVideoBtn').onclick = () => { if (source.link) { addVideo({...source.link, title: source.title}, 'doing'); } };
+$('#vlAdd').onclick = async () => {
+  const u = $('#vlUrl').value.trim(); if (!u) return;
+  const btn = $('#vlAdd'); btn.disabled = true;
+  try { if (!addVideo(await resolveLink(u), 'todo')) alert('這個已經在清單裡了。'); $('#vlUrl').value = ''; }
+  catch (err) { alert(err.message); }
+  btn.disabled = false;
+};
+$('#vlUrl').onkeydown = e => { if (e.key === 'Enter') $('#vlAdd').click(); };
+$('#vlFilter').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  vlFilter = b.dataset.f; $$('#vlFilter button').forEach(x => x.classList.toggle('on', x === b)); renderVideos();
+});
+function renderVideos(){
+  const list = videos.filter(v => vlFilter === 'all' || v.status === vlFilter);
+  $('#vlCount').textContent = `（${videos.filter(v => v.status !== 'done').length} 部還沒練完）`;
+  $('#vlList').innerHTML = list.map(v => `
+    <div class="vl-item" data-key="${esc(v.key)}">
+      ${v.thumb ? `<img src="${esc(v.thumb)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=ph>🎧</div>'">` : `<div class="ph">${v.kind === 'yt' ? '▶' : '🎙'}</div>`}
+      <div class="vl-body">
+        <div class="vl-title">${esc(v.title)}</div>
+        <div class="row" style="gap:6px;margin:4px 0">
+          <select data-act="status">${Object.entries(STATUS).map(([k, t]) => `<option value="${k}"${k === v.status ? ' selected' : ''}>${t}</option>`).join('')}</select>
+          ${localStorage.getItem('elt_tx_' + v.key) ? '<span class="tag">✓ 有字幕</span>' : ''}
+          <span class="muted">${v.kind === 'yt' ? 'YouTube' : 'Podcast'}</span>
+        </div>
+        <input type="text" data-act="note" value="${esc(v.note || '')}" placeholder="備註（例如：語速慢、講城市動物）">
+        <div class="row" style="margin-top:6px">
+          <button class="primary" data-act="open">▶ 開始練</button>
+          <a class="btn" href="${esc(v.url)}" target="_blank" rel="noopener">原始連結 ↗</a>
+          <button data-act="del">刪除</button>
+        </div>
+      </div>
+    </div>`).join('') || '<div class="muted">清單是空的。看到想練的影片，把連結貼在上面存起來。</div>';
+}
+$('#vlList').addEventListener('click', e => {
+  const item = e.target.closest('.vl-item'); if (!item) return;
+  const v = videos.find(x => x.key === item.dataset.key), act = e.target.dataset.act;
+  if (act === 'open') openLink({kind:v.kind, id:v.id2 || v.id, audio:v.audio, key:v.key, url:v.url, title:v.title, thumb:v.thumb})
+    .then(() => window.scrollTo({top:0, behavior:'smooth'}));
+  if (act === 'del' && confirm('從清單刪除「' + v.title + '」？（已存的字幕和單字不會刪掉）')) { videos = videos.filter(x => x !== v); saveVideos(); }
+});
+$('#vlList').addEventListener('change', e => {
+  const item = e.target.closest('.vl-item'); if (!item) return;
+  const v = videos.find(x => x.key === item.dataset.key);
+  if (e.target.dataset.act === 'status') { v.status = e.target.value; saveVideos(); }
+  if (e.target.dataset.act === 'note') { v.note = e.target.value; store.set('elt_videos', videos); }
+});
+
+/* =========================================================
+   自動轉錄：Whisper 在瀏覽器裡執行（transformers.js）
+   ========================================================= */
+const workerSrc = `
+import { pipeline } from '${WHISPER_LIB}';
+let asr = null, loaded = '';
+self.onmessage = async (e) => {
+  const d = e.data;
+  try {
+    if (d.cmd === 'load') {
+      if (loaded !== d.model + d.device) {
+        asr = await pipeline('automatic-speech-recognition', d.model, {
+          device: d.device, dtype: d.device === 'webgpu' ? 'fp32' : 'q8',
+          progress_callback: p => { if (p.status === 'progress') postMessage({type:'dl', file:p.file, pct:p.progress}); }
+        });
+        loaded = d.model + d.device;
+      }
+      postMessage({type:'ready'});
+    } else if (d.cmd === 'run') {
+      const out = await asr(d.audio, { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5 });
+      postMessage({type:'part', chunks: out.chunks || [{timestamp:[0, null], text: out.text}]});
+    }
+  } catch (err) { postMessage({type:'error', msg: String(err && err.message || err)}); }
+};`;
+let worker = null;
+function ask(msg, transfer){
+  return new Promise((res, rej) => {
+    let dog;  // 載入時超過 90 秒完全沒動靜就當作失敗
+    const watch = () => { clearTimeout(dog); if (msg.cmd === 'load') dog = setTimeout(() => rej(new Error('下載 AI 模型逾時，請檢查網路')), 90000); };
+    watch();
+    worker.onmessage = e => {
+      const d = e.data; watch(); if (d.type !== 'dl') clearTimeout(dog);
+      if (d.type === 'dl') $('#subStatus').textContent = `下載 AI 模型（第一次才需要）… ${d.file.split('/').pop()} ${Math.round(d.pct || 0)}%`;
+      else if (d.type === 'error') rej(new Error(d.msg));
+      else res(d);
+    };
+    worker.onerror = e => rej(new Error('AI 程式載入失敗（' + (e.message || '可能是網路擋住 cdn.jsdelivr.net') + '）'));
+    worker.postMessage(msg, transfer || []);
+  });
+}
+async function decodeAudio(file){
+  const ctx = new OfflineAudioContext(1, 1, 16000);   // 轉成 Whisper 需要的 16kHz
+  const buf = await ctx.decodeAudioData(await file.arrayBuffer());
+  let data = buf.getChannelData(0);
+  if (buf.numberOfChannels > 1) {
+    const r = buf.getChannelData(1); data = data.map((v, i) => (v + r[i]) / 2);
+  }
+  return data;
+}
+$('#wRun').onclick = async () => {
+  if (!source.file && !source.audioUrl) return alert('自動轉錄只能用在 Podcast 或音檔。\nYouTube 影片請用「貼上 YouTube 轉錄稿」。');
+  if (lines.length && !confirm('這個檔案已經有字幕了，要重新轉錄並覆蓋嗎？')) return;
+  const btn = $('#wRun'); btn.disabled = true;
+  const st = $('#subStatus'); const t0 = Date.now();
+  try {
+    let blob = source.file;
+    if (!blob) {
+      st.textContent = '下載 Podcast 音檔中…（一集大約 30～100MB，請稍等）';
+      try { const r = await fetch(source.audioUrl); if (!r.ok) throw 0; blob = await r.blob(); }
+      catch { const e = new Error('這個節目放音檔的網站不允許其他網頁讀取，所以沒辦法自動轉錄（還是可以播放）。\n替代做法：把這集的 mp3 下載到電腦，再用「上傳檔案」載入後轉錄。'); e.plain = true; throw e; }
+    }
+    st.textContent = '讀取音檔中…';
+    const audio = await decodeAudio(blob);
+    const total = audio.length / 16000;
+    if (!worker) worker = new Worker(URL.createObjectURL(new Blob([workerSrc], {type:'text/javascript'})), {type:'module'});
+    st.textContent = '載入 AI 程式與模型中…（第一次需要幾分鐘）';
+    let device = 'gpu' in navigator ? 'webgpu' : 'wasm';
+    try { await ask({cmd:'load', model: $('#wModel').value, device}); }
+    catch (err) { if (device !== 'webgpu') throw err; device = 'wasm'; await ask({cmd:'load', model: $('#wModel').value, device}); }
+    const result = []; const block = WHISPER_BLOCK_SEC * 16000;
+    for (let off = 0; off < audio.length; off += block) {
+      const piece = audio.slice(off, off + block), offSec = off / 16000, pieceEnd = offSec + piece.length / 16000;
+      const done = offSec / total, used = (Date.now() - t0) / 1000;
+      st.textContent = `轉錄中（${device === 'webgpu' ? 'GPU 加速' : 'CPU'}）… ${Math.round(done * 100)}%（${fmt(offSec)} / ${fmt(total)}）` +
+        (done > 0 ? `\n預估還要約 ${Math.ceil(used / done * (1 - done) / 60)} 分鐘，可以先開始聽已轉好的部分。` : '\n請讓這個分頁保持開啟。');
+      const r = await ask({cmd:'run', audio: piece}, [piece.buffer]);
+      r.chunks.forEach(c => {
+        const s = offSec + (c.timestamp[0] || 0), e = c.timestamp[1] != null ? offSec + c.timestamp[1] : pieceEnd;
+        if (c.text.trim()) result.push({s, e: Math.min(e, pieceEnd), en: c.text.trim()});
+      });
+      setLines(result, st.textContent);
+    }
+    setLines(result, `轉錄完成！共 ${result.length} 句，花了 ${fmt((Date.now() - t0) / 1000)}。\n字幕已存在這台裝置，下次打開同一集會自動帶回。AI 轉錄可能有錯字。`);
+  } catch (err) {
+    st.textContent = err.plain ? err.message : '轉錄失敗：' + err.message + '\n可能原因：瀏覽器太舊、記憶體不足（檔案太長）或網路擋住模型下載。可以試試較小的模型或較短的檔案。';
+  }
+  btn.disabled = false;
+};
+
+/* 啟動 */
+renderWords(); renderVideos();
+</script>
+</body>
+</html>
